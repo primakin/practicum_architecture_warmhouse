@@ -1,0 +1,20 @@
+@startuml warmhouse_device_integration_component
+
+title "Device integration service components diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!pragma layout smetana
+
+Container_Ext(dev_ext, "Devices", $descr="User devices")
+ContainerQueue_Ext(queue, "Telemetry queue", "Kafka", "Queue of telemetry messages from devices")
+
+Container(device_integration, "Device integration service") {
+	Component(api, "API handler", "Go", "Provides an API for interacting with devices")
+	Component(protocols, "Protocols handler", "Go", "Implements the logic of a specific protocol(s) for interacting with a device")
+	
+	Rel(api, protocols, "Calls")
+	Rel(protocols, dev_ext, "Reads/writes")
+	Rel(protocols, queue, "Writes")
+}
+
+@enduml

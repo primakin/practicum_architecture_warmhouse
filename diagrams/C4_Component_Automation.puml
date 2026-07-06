@@ -1,0 +1,24 @@
+@startuml warmhouse_automation_component
+
+title "Automation service components diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!pragma layout smetana
+
+Container_Ext(device_manager, "Device management service", "Go", "Controls devices, including sending commands")
+ContainerDb_Ext(db, "Database", "PostgreSQL", "Database")
+ContainerQueue_Ext(queue, "Telemetry queue", "Kafka", "Queue of telemetry messages from devices")
+
+Container(automation_manager, "Automation service") {
+	Component(api, "API handler", "Go", "Provides an API for managing custom automation scenarios")
+	Component(editor, "Automation editor", "Go", "Implements the logic for creating and editing automation scenarios")
+	Component(worker, "Execution engine", "Go", "Executes automation scripts")
+	
+	Rel(api, editor, "Calls")
+	Rel(editor, worker, "Calls")
+	Rel(editor, db, "Reads/writes")
+	Rel(worker, device_manager, "Sends commands")
+	Rel(queue, worker, "Subscriber")
+}
+
+@enduml

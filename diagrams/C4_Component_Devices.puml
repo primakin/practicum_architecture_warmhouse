@@ -1,0 +1,23 @@
+@startuml warmhouse_device_management_component
+
+title "Device management service components diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!pragma layout smetana
+
+Container_Ext(device_integration, "Device integration service", "Go", "Implements integration with devices using specific protocols")
+ContainerDb_Ext(db, "Database", "PostgreSQL", "Database")
+
+Container(device_manager, "Device management service") {
+	Component(api, "API handler", "Go", "Provides an API for controlling devices and sending commands")
+	Component(inventory, "Inventory component", "Go", "Implements device inventory logic - сonnecting a new device, updating status, deleting")
+	Component(commands, "Commands controller", "Go", "Implements the logic for generating and sending commands to devices")
+	
+	Rel(api, inventory, "Calls")
+	Rel(api, commands, "Calls")
+	Rel(inventory, db, "Reads/writes")
+	Rel(commands, inventory, "Calls")
+	Rel(commands, device_integration, "Calls")
+}
+
+@enduml

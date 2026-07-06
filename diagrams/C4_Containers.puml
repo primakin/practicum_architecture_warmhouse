@@ -1,0 +1,37 @@
+@startuml warmhouse_containers
+
+title "Warmhouse containers diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+!pragma layout smetana
+
+Container_Ext(web_ext, "Web Application", $descr="Provides an interface for smart home control")
+Container_Ext(dev_ext, "Devices", $descr="User devices")
+System_Boundary(system, "Smart home system") {
+	Container(api, "API Handler", "Go", "Processes requests from the web interface")
+	Container(user_manager, "User management service", "Go", "Manages user accounts")
+	Container(device_manager, "Device management service", "Go", "Controls devices, including sending commands")
+	Container(telemetry, "Telemetry service", "Go", "Processes telemetry")
+	Container(device_integration, "Device integration service", "Go", "Implements integration with devices using specific protocols")
+	Container(automation_manager, "Automation service", "Go", "Implements automation based on user scenarios")
+	ContainerQueue(queue, "Telemetry queue", "Kafka", "Queue of telemetry messages from devices")
+	ContainerDb(db, "Database", "PostgreSQL", "Database")
+	
+	Rel(web_ext, api, "API calls", "JSON/HTTPS")
+	BiRel_R(dev_ext, device_integration, "Reads/writes", "TCP")
+	Rel(api, user_manager, "API calls", "JSON/HTTPS")
+	Rel(api, device_manager, "API calls", "JSON/HTTPS")
+	Rel(api, automation_manager, "API calls", "JSON/HTTPS")
+	Rel(user_manager, db, "Reads/writes", "SQL/TCP")
+	Rel(device_manager, device_integration, "API calls", "JSON/HTTPS")
+	Rel(device_manager, db, "Reads/writes", "SQL/TCP")
+	Rel(queue, automation_manager, "Writes to", "TCP")
+	Rel(telemetry, db, "Reads/writes", "SQL/TCP")
+	Rel(device_integration, queue, "Writes to", "TCP")
+	Rel(automation_manager, device_manager, "API calls", "JSON/HTTPS")
+	Rel(automation_manager, db, "Reads/writes", "SQL/TCP")
+	Rel(queue, telemetry, "Writes to", "TCP")
+}
+
+@enduml

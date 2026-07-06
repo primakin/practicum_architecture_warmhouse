@@ -1,0 +1,61 @@
+@startuml automation_code
+
+title "Automation editor code diagram"
+
+interface SensorData
+interface DeviceData
+interface Condition
+interface Action
+
+class SensorValueCondition
+class TimeRangeCondition
+class CompositeCondition
+
+class SendCommandAction
+class CompositeAction
+
+class Rule {
+    -id string
+    -name string
+    -enabled bool
+    +Evaluate() bool
+    +Execute() error
+}
+
+class AutomationEngine {
+    -rules map[string]Rule
+    -sensors map[string]SensorData
+    -devices map[string]DeviceData
+    +RegisterRule()
+    +ProcessSensorUpdate()
+    +Start()
+    +Stop()
+}
+
+class EvaluationContext {
+    +values map
+    +timestamp time
+}
+
+class ExecutionContext {
+    +rule *Rule
+    +trigger SensorData
+}
+
+Condition <|-- SensorValueCondition
+Condition <|-- TimeRangeCondition
+Condition <|-- CompositeCondition
+
+Action <|-- SendCommandAction
+Action <|-- CompositeAction
+
+Rule *-- Condition
+Rule *-- Action
+AutomationEngine *-- Rule
+AutomationEngine *-- SensorData
+AutomationEngine *-- DeviceData
+
+Condition ..> EvaluationContext
+Action ..> ExecutionContext
+
+@enduml

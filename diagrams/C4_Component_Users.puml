@@ -1,0 +1,21 @@
+@startuml warmhouse_user_component
+
+title "User management service components diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!pragma layout smetana
+
+ContainerDb_Ext(db, "Database", "PostgreSQL", "Database")
+
+Container(user_manager, "User management service") {
+	Component(api, "API handler", "Go", "Provides an API for user management")
+	Component(authentication, "Authentication component", "Go", "Implements user authentication and authorization")
+	Component(accounts, "Account controller", "Go", "Implements the creation, editing and viewing of information about user accounts")
+	
+	Rel(api, authentication, "Calls")
+	Rel(api, accounts, "Calls")
+	Rel(authentication, db, "Reads/writes")
+	Rel(accounts, db, "Reads/writes")
+}
+
+@enduml
