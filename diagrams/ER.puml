@@ -1,0 +1,63 @@
+@startuml er_diagram
+
+title "ER diagram"
+
+entity User {
+    * id : string
+    --
+    * name : string
+    * email : string
+    * password_hash : string
+    * description : string
+}
+
+entity DeviceType {
+    * id : int
+    --
+    * description : string
+}
+
+entity Device {
+    * id : string
+    --
+    * user_id : string
+    * device_type_id : int
+    * description : string
+    * ip_address : string
+    * state : string
+}
+
+entity SensorType {
+    * id : int
+    --
+    * data_type : int
+    * value_type : int
+    * unit : int
+}
+note right of SensorType::data_type
+  Can be "int", "float" or "string"
+end note      
+note right of SensorType::value_type
+  Can be "temperature", "brightness", etc.
+end note      
+note right of SensorType::unit
+  Can be "degrees", "percent", etc.
+end note      
+
+entity TelemetryData {
+    * id : string
+    --
+    * timestamp : datetime
+    * device_id : string
+    * sensor_type_id : int
+    * value_int : int
+    * value_float : float
+    * value_string : string
+}
+
+User "1" -- "*" Device
+Device "1" -- "1" DeviceType
+Device "1" -- "*" TelemetryData
+TelemetryData "1" -- "1" SensorType
+
+@enduml

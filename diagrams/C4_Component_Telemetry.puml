@@ -1,0 +1,20 @@
+@startuml warmhouse_telemetry_component
+
+title "Telemetry service components diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Component.puml
+!pragma layout smetana
+
+ContainerQueue_Ext(queue, "Telemetry queue", "Kafka", "Queue of telemetry messages from devices")
+ContainerDb_Ext(db, "Database", "PostgreSQL", "Database")
+
+Container(telemetry, "Telemetry service") {
+	Component(api, "API handler", "Go", "Provides an API for telemetry processing")
+	Component(connector, "DB connector", "Go", "Implements storing telemetry values in the database")
+	
+	Rel(api, connector, "Calls")
+	Rel(queue, connector, "Writes")
+	Rel(connector, db, "Writes")
+}
+
+@enduml

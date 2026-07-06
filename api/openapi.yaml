@@ -1,0 +1,1163 @@
+openapi: 3.0.3
+info:
+  title: Warmhouse Management System API
+  description: Microservices-based system for warmhouse management
+  version: 1.0.0
+  contact:
+    name: Warmhouse Support
+    email: support@warmhouse.ru
+
+servers:
+  - url: https://api.warmhouse.ru/v1
+    description: Production server
+  - url: http://localhost:8080/v1
+    description: Development server
+
+tags:
+  - name: Devices
+    description: Smart home device management
+  - name: Accounts
+    description: User account management
+  - name: Automation
+    description: Automation scenario management
+  - name: Telemetry
+    description: Sensor telemetry management
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+
+  schemas:
+    # Common schemas
+    ErrorResponse:
+      type: object
+      required:
+        - code
+        - message
+        - timestamp
+      properties:
+        code:
+          type: integer
+          description: Error code
+          example: 400
+        message:
+          type: string
+          description: Error message
+          example: "Invalid request parameters"
+        timestamp:
+          type: string
+          format: date-time
+          description: Error occurrence timestamp
+          example: "2026-07-05T10:30:00Z"
+        details:
+          type: object
+          description: Additional error details
+          additionalProperties: true
+
+    # Device schemas
+    Device:
+      type: object
+      required:
+        - id
+        - user_id
+        - type
+        - state
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique device identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        user_id:
+          type: string
+          format: uuid
+          description: Device owner identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        type:
+          type: string
+          enum: [light, thermometer, lock, camera]
+          description: Device type
+          example: "light"
+        state:
+          type: string
+          enum: [online, offline, error]
+          description: Device status
+          example: "online"          
+        description:
+          type: string
+          description: Device name
+          example: "Kitchen thermometer"
+        ip:
+          type: string
+          format: ipv4
+          description: Device IP address
+          example: "10.88.30.5"
+
+    CreateDeviceRequest:
+      type: object
+      required:
+        - user_id
+        - type
+        - description
+      properties:
+        user_id:
+          type: string
+          format: uuid
+          description: Device owner identifier
+          example: "123e4567-e89b-12d3-a456-426614174000"
+        type:
+          type: string
+          enum: [light, thermometer, lock, camera]
+          description: Device type
+          example: "light"
+        description:
+          type: string
+          description: Device name
+          example: "Kitchen thermometer"
+
+    CommandRequest:
+      type: object
+      required:
+        - command
+      properties:
+        command:
+          type: string
+          description: Command for the device
+          enum: [turn_on, turn_off, set_brightness, set_temperature, lock, unlock]
+          example: "set_temperature"
+        parameters:
+          type: object
+          description: Command parameters
+          additionalProperties: true
+          example:
+            temperature: 21
+        async:
+          type: boolean
+          description: Execute command asynchronously
+          default: true
+          example: true
+
+    CommandResponse:
+      type: object
+      required:
+        - command_id
+        - status
+      properties:
+        command_id:
+          type: string
+          format: uuid
+          description: Command identifier
+          example: "123e4567-e89b-12d3-a456-426614174001"
+        status:
+          type: string
+          enum: [queued, executing, completed, failed]
+          description: Command execution status
+          example: "completed"
+        result:
+          type: object
+          description: Command execution result
+          additionalProperties: true
+          example:
+            success: true
+            message: "Temperature set to 21"
+        timestamp:
+          type: string
+          format: date-time
+          description: Command send time
+          example: "2026-07-05T10:30:00Z"
+
+    UpdateDeviceStateRequest:
+      type: object
+      required:
+        - state
+      properties:
+        state:
+          type: string
+          enum: [online, offline, error]
+          description: Device status
+          example: "online"          
+
+    # Account schemas
+    User:
+      type: object
+      required:
+        - id
+        - email
+        - name
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique user identifier
+          example: "123e4567-e89b-12d3-a456-426614174002"
+        email:
+          type: string
+          format: email
+          description: User email
+          example: "user@yandex.ru"
+        name:
+          type: string
+          description: Username
+          example: "John Doe"
+        description:
+          type: string
+          description: Any additional user info
+          example: "Any additional user info"
+
+    CreateUserRequest:
+      type: object
+      required:
+        - email
+        - name
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email
+          example: "user@yandex.ru"
+        name:
+          type: string
+          description: Username
+          example: "John Doe"
+        description:
+          type: string
+          description: Any additional user info
+          example: "Any additional user info"
+        password:
+          type: string
+          description: User password
+          minLength: 8
+          format: password
+          example: "VeryStrongPassword"
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          description: User email
+          example: "user@yandex.ru"
+        password:
+          type: string
+          format: password
+          description: User password
+          example: "VeryStrongPassword"
+
+    LoginResponse:
+      type: object
+      required:
+        - access_token
+        - token_type
+        - expires_in
+      properties:
+        access_token:
+          type: string
+          description: JWT access token
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        refresh_token:
+          type: string
+          description: Refresh token for session renewal
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        token_type:
+          type: string
+          description: Token type
+          example: "Bearer"
+        expires_in:
+          type: integer
+          description: Token lifetime in seconds
+          example: 3600
+        user:
+          $ref: '#/components/schemas/User'
+
+    # Automation schemas
+    AutomationScenario:
+      type: object
+      required:
+        - id
+        - name
+        - conditions
+        - actions
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: Unique scenario identifier
+          example: "123e4567-e89b-12d3-a456-426614174003"
+        name:
+          type: string
+          description: Scenario name
+          example: "Morning warmup"
+        conditions:
+          type: array
+          description: Execution conditions
+          items:
+            type: object
+            required:
+              - type
+              - value
+            properties:
+              type:
+                type: string
+                enum: [time_range, sensor_value]
+                description: Condition type
+                example: "time_range"
+              value:
+                type: object
+                description: Condition value
+                additionalProperties: true
+                example:
+                  start: "07:00"
+                  end: "08:00"          
+        actions:
+          type: array
+          description: Scenario actions
+          items:
+            type: object
+            required:
+              - type
+              - value
+            properties:
+              type:
+                type: string
+                enum: [send_command]
+                description: Action type
+                example: "send_command"
+              value:
+                type: object
+                description: Action value
+                additionalProperties: true
+                example:
+                  device_id: "123e4567-e89b-12d3-a456-426614174003"
+                  command: "set_temperature"
+                  temperature: 21
+        is_active:
+          type: boolean
+          description: Is scenario active
+          default: true
+          example: true
+
+    CreateAutomationRequest:
+      type: object
+      required:
+        - name
+        - conditions
+        - actions
+      properties:
+        name:
+          type: string
+          description: Scenario name
+          example: "Morning warmup"
+        conditions:
+          type: array
+          description: Execution conditions
+          items:
+            type: object
+            required:
+              - type
+              - value
+            properties:
+              type:
+                type: string
+                enum: [time_range, sensor_value]
+                description: Condition type
+                example: "time_range"
+              value:
+                type: object
+                description: Condition value
+                additionalProperties: true
+                example:
+                  start: "07:00"
+                  end: "08:00"          
+        actions:
+          type: array
+          description: Scenario actions
+          items:
+            type: object
+            required:
+              - type
+              - value
+            properties:
+              type:
+                type: string
+                enum: [send_command]
+                description: Action type
+                example: "send_command"
+              value:
+                type: object
+                description: Action value
+                additionalProperties: true
+                example:
+                  device_id: "123e4567-e89b-12d3-a456-426614174003"
+                  command: "set_temperature"
+                  temperature: 21
+        is_active:
+          type: boolean
+          description: Is scenario active
+          default: true
+          example: true
+
+  parameters:
+    DeviceIdParam:
+      name: deviceId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Device identifier
+    UserIdParam:
+      name: userId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: User identifier
+    ScenarioIdParam:
+      name: scenarioId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+      description: Automation scenario identifier
+
+paths:
+  # ==================== DEVICE SERVICE ====================
+  /devices:
+    get:
+      tags:
+        - Devices
+      summary: List devices
+      description: Returns a list of devices
+      operationId: listDevices
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: query
+          schema:
+            type: string
+          description: Filter by owner
+      responses:
+        '200':
+          description: List of devices
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Device'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    post:
+      tags:
+        - Devices
+      summary: Add a new device
+      description: Creates a new device
+      operationId: createDevice
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeviceRequest'
+      responses:
+        '201':
+          description: Device successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /devices/{deviceId}:
+    delete:
+      tags:
+        - Devices
+      summary: Delete a device
+      description: Deletes a device by its identifier
+      operationId: deleteDevice
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DeviceIdParam'
+      responses:
+        '204':
+          description: Device successfully deleted
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Device not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Devices
+      summary: Get device details
+      description: Retrieves device information by its identifier
+      operationId: getDevice
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DeviceIdParam'
+      responses:
+        '200':
+          description: Device information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Device not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Devices
+      summary: Update device details
+      description: Updates device information
+      operationId: updateDevice
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DeviceIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateDeviceRequest'
+      responses:
+        '200':
+          description: Device updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Device not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /devices/{deviceId}/command:
+    post:
+      tags:
+        - Devices
+      summary: Send command to device
+      description: Sends a command for execution to the device
+      operationId: sendCommand
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DeviceIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommandRequest'
+      responses:
+        '202':
+          description: Command accepted for execution
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommandResponse'
+        '400':
+          description: Invalid command or parameters
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Device not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /devices/{deviceId}/state:
+    put:
+      tags:
+        - Devices
+      summary: Update device state
+      description: Updates the current state of the device
+      operationId: updateDeviceState
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/DeviceIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateDeviceStateRequest'
+      responses:
+        '200':
+          description: Device state updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Device'
+        '400':
+          description: Invalid state data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Device not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== ACCOUNT SERVICE ====================
+  /users:
+    post:
+      tags:
+        - Accounts
+      summary: Add a new user
+      description: Registers a new user
+      operationId: createUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateUserRequest'
+      responses:
+        '201':
+          description: User successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid user data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: User with this email already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/login:
+    post:
+      tags:
+        - Accounts
+      summary: Authenticate user
+      description: User login and JWT token acquisition
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Successful authentication
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LoginResponse'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/logout:
+    post:
+      tags:
+        - Accounts
+      summary: Logout user
+      description: Invalidates the current user session
+      operationId: logoutUser
+      security:
+        - BearerAuth: []
+      responses:
+        '204':
+          description: Successful logout
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /auth/refresh:
+    post:
+      tags:
+        - Accounts
+      summary: Refresh token
+      description: Obtains a new access token using the refresh token
+      operationId: refreshToken
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - refresh_token
+              properties:
+                refresh_token:
+                  type: string
+                  description: Refresh token
+                  example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+      responses:
+        '200':
+          description: New token obtained
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  access_token:
+                    type: string
+                    example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+                  token_type:
+                    type: string
+                    example: "Bearer"
+                  expires_in:
+                    type: integer
+                    example: 3600
+        '401':
+          description: Invalid refresh token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/{userId}:
+    get:
+      tags:
+        - Accounts
+      summary: Get user information
+      description: Returns user information by their identifier
+      operationId: getUser
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      responses:
+        '200':
+          description: User information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Access forbidden (insufficient permissions)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Accounts
+      summary: Update user information
+      description: Updates user profile details
+      operationId: updateUser
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/UserIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  example: "Jonathan"
+                description:
+                  type: string
+                  example: "Description"
+                email:
+                  type: string
+                  format: email
+                  example: "jonathan@yandex.ru"
+      responses:
+        '200':
+          description: User updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '400':
+          description: Invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /users/me:
+    get:
+      tags:
+        - Accounts
+      summary: Get current user information
+      description: Returns information about the currently authenticated user
+      operationId: getCurrentUser
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  # ==================== AUTOMATION SERVICE ====================
+  /automations:
+    post:
+      tags:
+        - Automation
+      summary: Create automation scenario
+      description: Creates a new scenario for automating actions
+      operationId: createAutomation
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAutomationRequest'
+      responses:
+        '201':
+          description: Scenario successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationScenario'
+        '400':
+          description: Invalid scenario data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Specified device not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    get:
+      tags:
+        - Automation
+      summary: Get automation scenarios list
+      description: Returns a list of all user scenarios with pagination
+      operationId: listAutomations
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: query
+          schema:
+            type: string
+          description: Filter by owner
+      responses:
+        '200':
+          description: List of scenarios
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/AutomationScenario'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /automations/{scenarioId}:
+    get:
+      tags:
+        - Automation
+      summary: Get automation scenario
+      description: Returns detailed information about a specific scenario
+      operationId: getAutomation
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdParam'
+      responses:
+        '200':
+          description: Scenario information
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationScenario'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Scenario not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    put:
+      tags:
+        - Automation
+      summary: Update automation scenario
+      description: Updates an existing scenario
+      operationId: updateAutomation
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdParam'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAutomationRequest'
+      responses:
+        '200':
+          description: Scenario updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationScenario'
+        '400':
+          description: Invalid data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Scenario not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+    delete:
+      tags:
+        - Automation
+      summary: Delete automation scenario
+      description: Deletes a scenario by its identifier
+      operationId: deleteAutomation
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdParam'
+      responses:
+        '204':
+          description: Scenario successfully deleted
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Scenario not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /automations/{scenarioId}/activate:
+    post:
+      tags:
+        - Automation
+      summary: Activate scenario
+      description: Enables automatic execution of the scenario
+      operationId: activateAutomation
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdParam'
+      responses:
+        '200':
+          description: Scenario activated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationScenario'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Scenario not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /automations/{scenarioId}/deactivate:
+    post:
+      tags:
+        - Automation
+      summary: Deactivate scenario
+      description: Disables automatic execution of the scenario
+      operationId: deactivateAutomation
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/ScenarioIdParam'
+      responses:
+        '200':
+          description: Scenario deactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AutomationScenario'
+        '401':
+          description: Unauthorized access
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '404':
+          description: Scenario not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'

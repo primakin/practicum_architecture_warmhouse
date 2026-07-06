@@ -1,0 +1,18 @@
+@startuml warmhouse_context
+
+title "Warmhouse context diagram"
+
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Context.puml
+!pragma layout smetana
+
+Person_Ext(user, "Customer", "Warmhouse user", "person")
+System_Ext(web, "Web interface", "Interface for viewing and controlling temperature")
+System_Ext(device_integration, "Device integration", "External system for integration with devices")
+System(monolith, "Warmhouse", "Heating control and temperature monitoring application")
+
+
+Rel(user, web, "Uses to monitor and control temperature")
+Rel(web, monolith, "API calls")
+Rel(monolith, device_integration, "Sends commands and receives telemetry")
+
+@enduml
